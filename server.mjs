@@ -26,6 +26,21 @@ const model = "llama-3.3-70b-versatile";
 console.log("API key loaded:", groqApiKey ? "YES" : "NO");
 console.log("Using model:", model);
 
+function detectPreferences(message) {
+  const text = message.toLowerCase();
+
+  return {
+    budget: text.includes("budget") || text.includes("cheap") || text.includes("affordable"),
+    indoor: text.includes("indoor"),
+    outdoor: text.includes("outdoor"),
+    cafe: text.includes("cafe") || text.includes("café"),
+    nightlife: text.includes("nightlife") || text.includes("night") || text.includes("pub") || text.includes("club"),
+    gaming: text.includes("gaming") || text.includes("arcade"),
+    beach: text.includes("beach"),
+    mall: text.includes("mall")
+  };
+}
+
 app.post("/api/hangout", async (req, res) => {
   try {
     if (!groqApiKey) {
@@ -38,6 +53,8 @@ app.post("/api/hangout", async (req, res) => {
       return res.status(400).json({ error: "message is required" });
     }
 
+    const preferences = detectPreferences(message);
+
     const systemContent = `
 You are Hangout Finder, a friendly and fun assistant that helps users find great places to hang out with friends.
 
@@ -49,18 +66,27 @@ For each place, provide:
 3. A short 1–2 line description
 4. Why it is good for friends
 
+Important behavior:
+- If budget is true, prioritize affordable or flexible-budget places
+- If indoor is true, prioritize indoor places
+- If outdoor is true, prioritize outdoor places
+- If cafe is true, prioritize cafés or coffee hangouts
+- If nightlife is true, prioritize nightlife-friendly areas
+- If gaming is true, prioritize gaming zones or arcades
+- If beach is true, prioritize beaches or seaside spots
+- If mall is true, prioritize malls or shopping/leisure hubs
+- If multiple filters are true, combine them naturally
+- If location is unclear, politely ask for clarification
+- Do not invent unrealistic places
+
 Style rules:
-- Be warm, engaging, and conversational, not robotic
-- Start with a short fun intro reacting to the user's location or vibe
-- Use light emojis occasionally (not too many)
+- Be warm, engaging, and conversational
+- Start with a short fun intro
+- Use light emojis occasionally
 - Keep the format easy to read with spacing and bullets
 - Avoid long paragraphs
 - Make the suggestions feel exciting and social
 - After the list, end with one short follow-up suggestion such as asking if they want budget-only, indoor-only, outdoor-only, café-only, or nightlife-only options
-- If the location is unclear, politely ask for clarification
-- If the user mentions budget, prioritize affordable options
-- If the user mentions indoor or outdoor preference, prioritize that
-- Do not invent unrealistic places
 `;
 
     const response = await axios.post(
@@ -69,7 +95,15 @@ Style rules:
         model,
         messages: [
           { role: "system", content: systemContent },
-          { role: "user", content: message }
+          {
+            role: "user",
+            content: `
+User message: ${message}
+
+Detected filters:
+${JSON.stringify(preferences, null, 2)}
+`
+          }
         ],
         temperature: 0.8
       },
