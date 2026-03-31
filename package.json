@@ -1,0 +1,16 @@
+{
+  "name": "hangout-finder",
+  "version": "1.0.0",
+  "description": "Minimal Hangout Finder chatbot using Grok API",
+  "main": "server.mjs",
+  "type": "module",
+  "scripts": {
+    "start": "node server.mjs"
+  },
+  "dependencies": {
+    "axios": "^1.7.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.0",
+    "express": "^4.18.2"
+  }
+}
